@@ -1,3 +1,89 @@
+@push('scripts')
+<script>
+    function confirmDelete(budgetId, deleteUrl) {
+        const modal = document.getElementById('deleteBudgetModal');
+        const form = document.getElementById('deleteBudgetModalForm');
+        
+        // Set up the form action
+        form.action = deleteUrl;
+        
+        // Show the modal
+        modal.classList.remove('hidden');
+        setTimeout(() => {
+            modal.querySelector('#deleteBudgetModalCard').classList.remove('scale-95', 'opacity-0');
+        }, 10);
+
+        // Handle form submission
+        form.onsubmit = function(e) {
+            e.preventDefault();
+            fetch(form.action, {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': form.querySelector('input[name="_token"]').value,
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-HTTP-Method-Override': 'DELETE'
+                },
+                body: JSON.stringify({})
+            })
+            .then(response => {
+                if (response.redirected) {
+                    window.location.href = response.url;
+                } else {
+                    return response.json();
+                }
+            })
+            .then(data => {
+                if (data && data.redirect) {
+                    window.location.href = data.redirect;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                window.location.reload();
+            });
+        };
+    }
+
+    function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        const card = document.getElementById(modalId + 'Card');
+        card.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+        }, 300);
+    }
+    // Register global listeners once. Resolve the current component from the
+    // DOM at event time so we never call a stale (destroyed) component after
+    // navigating away and back via wire:navigate.
+    if (!window.__budgetsTableBound) {
+        window.__budgetsTableBound = true;
+
+        const getBudgetsTable = () => {
+            const modal = document.getElementById('deleteBudgetModal');
+            const root = modal ? modal.closest('[wire:id]') : null;
+            return root ? window.Livewire.find(root.getAttribute('wire:id')) : null;
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                const component = getBudgetsTable();
+                if (component) component.closeBudgetModal();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            const modal = document.querySelector('[x-show="show"]');
+            const modalContent = document.querySelector('.relative.w-3\\/4');
+            if (modal && modalContent && !modalContent.contains(e.target) && e.target === modal) {
+                const component = getBudgetsTable();
+                if (component) component.closeBudgetModal();
+            }
+        });
+    }
+</script>
+@endpush
 <div>
     <x-confirmation-modal 
     id="deleteBudgetModal"
@@ -150,7 +236,7 @@
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="p-6 space-y-4">
+            <div class="p-6">
     <div wire:loading.flex wire:target="viewBudget" class="flex-col items-center justify-center w-full py-12">
         <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-500 mx-auto"></div>
         <p class="mt-4 text-gray-600 dark:text-gray-400 text-sm font-medium">Loading budget details...</p>
@@ -254,7 +340,7 @@
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
             </button>
         </div>
-        <div class="p-6 space-y-4">
+        <div class="p-6">
     <div wire:loading.flex wire:target="editBudget" class="flex-col items-center justify-center w-full py-12">
         <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-indigo-500 mx-auto"></div>
         <p class="mt-4 text-gray-600 dark:text-gray-400 text-sm font-medium">Loading budget details...</p>
@@ -341,80 +427,3 @@
     </div>
 </div>
 </div>
-
-@push('scripts')
-<script>
-    function confirmDelete(budgetId, deleteUrl) {
-        const modal = document.getElementById('deleteBudgetModal');
-        const form = document.getElementById('deleteBudgetModalForm');
-        
-        // Set up the form action
-        form.action = deleteUrl;
-        
-        // Show the modal
-        modal.classList.remove('hidden');
-        setTimeout(() => {
-            modal.querySelector('#deleteBudgetModalCard').classList.remove('scale-95', 'opacity-0');
-        }, 10);
-
-        // Handle form submission
-        form.onsubmit = function(e) {
-            e.preventDefault();
-            fetch(form.action, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': form.querySelector('input[name="_token"]').value,
-                    'X-Requested-With': 'XMLHttpRequest',
-                    'Accept': 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-HTTP-Method-Override': 'DELETE'
-                },
-                body: JSON.stringify({})
-            })
-            .then(response => {
-                if (response.redirected) {
-                    window.location.href = response.url;
-                } else {
-                    return response.json();
-                }
-            })
-            .then(data => {
-                if (data && data.redirect) {
-                    window.location.href = data.redirect;
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                window.location.reload();
-            });
-        };
-    }
-
-    function closeModal(modalId) {
-        const modal = document.getElementById(modalId);
-        const card = document.getElementById(modalId + 'Card');
-        card.classList.add('scale-95', 'opacity-0');
-        setTimeout(() => {
-            modal.classList.add('hidden');
-        }, 300);
-    }
-    document.addEventListener('livewire:initialized', () => {
-        // Handle modal close with the X button or clicking outside
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                @this.closeBudgetModal();
-            }
-        });
-        
-        // Close modal when clicking outside the modal content
-        document.addEventListener('click', (e) => {
-            const modal = document.querySelector('[x-show="show"]');
-            const modalContent = document.querySelector('.relative.w-3\\/4');
-            
-            if (modal && modalContent && !modalContent.contains(e.target) && e.target === modal) {
-                @this.closeBudgetModal();
-            }
-        });
-    });
-</script>
-@endpush

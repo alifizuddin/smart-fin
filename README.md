@@ -88,6 +88,20 @@ Run the following commands inside the smartfin-app container.
    npm run build
 ```
 
+## 📊 Live Demo Data
+
+After running the migrations, seed the database with sample departments, demo users, projects, budgets, expenses, and forecasts:
+
+```bash
+   php artisan db:seed
+```
+
+When running the app with Docker, use `docker exec -it smartfin-app php artisan db:seed` instead.
+
+The demo accounts use `password` as their password. For example, sign in as `demo.staff.finance@example.com` or `demo.manager.finance@example.com`. The same `demo.staff.<department>@example.com` and `demo.manager.<department>@example.com` pattern works for `human-resources`, `information-technology`, `marketing`, `sales`, and `operations`.
+
+The seeders use stable records and can be run again to refresh the sample data.
+
 ## 🤖 Local AI Setup (Ollama)
 
 1. Pull Vision Model:

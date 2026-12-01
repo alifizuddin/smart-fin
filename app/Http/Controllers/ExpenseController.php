@@ -14,10 +14,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
-use Symfony\Component\Process\Process;
-use Symfony\Component\Process\Exception\ProcessFailedException;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -119,7 +116,7 @@ class ExpenseController extends Controller
         ]);
 
         // Send to N8N
-        $n8nWebhookUrl = 'http://n8n:5678/webhook/process-receipt';
+        $n8nWebhookUrl = env('N8N_CATEGORIZATION_WEBHOOK_URL');
 
         try {
             $response = Http::timeout(120)
@@ -151,10 +148,6 @@ class ExpenseController extends Controller
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
-    }
-    public function index()
-    {
-        //
     }
     public function quickStore(Request $request)
     {
@@ -202,7 +195,7 @@ class ExpenseController extends Controller
                 ->where('status', 'approved')
                 ->sum('amount');
             
-            $remainingBalance = $budget->amount - $totalSpent;
+            $remainingBalance = $budget->total_amount - $totalSpent;
 
             // Check if this budget has enough remaining balance
             if ($remainingBalance >= $expenseAmount) {
@@ -483,18 +476,6 @@ class ExpenseController extends Controller
 }
 
 
-    public function edit(string $id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
     // Add this method to ExpenseController.php
 public function departmentExpenses(Request $request)
 {
@@ -561,36 +542,12 @@ public function departmentExpenses(Request $request)
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id)
+    public function destroy(Expense $expense)
     {
-        $expense = Expense::findOrFail($id);
+        $this->authorize('delete', $expense);
+
         $expense->delete();
 
         return redirect()->back()->with('success', 'Expense deleted successfully.');
-    }
-    private function getCategoryFromImage(string $imageAbsolutePath): string
-    {
-
-        $pythonScriptPath = base_path('ml/predict_from_image.py');
-
-        // Set the working directory to where the model is, so the script can find it
-        $process = new Process(['python', $pythonScriptPath, $imageAbsolutePath]);
-        $process->setWorkingDirectory(base_path('ml')); // Run from the 'ml' folder
-
-        try {
-            $process->run();
-
-            if (!$process->isSuccessful()) {
-                // Get error output from stderr
-                throw new \Exception($process->getErrorOutput());
-            }
-
-            $predictedCategory = trim($process->getOutput());
-
-            return $predictedCategory ?: 'Uncategorized (Script Error)';
-        } catch (ProcessFailedException $exception) {
-            \Log::error('NLP/OCR Prediction Failed: ' . $exception->getMessage());
-            return 'Uncategorized (Process Failed)';
-        }
     }
 }

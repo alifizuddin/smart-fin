@@ -1,20 +1,23 @@
-<div class="h-64 w-full relative" 
-     x-data="{
-        chart: null,
-        init() {
-            // Wait for Chart.js to load
-            if (typeof Chart === 'undefined') {
-                console.error('Chart.js not loaded'); 
-                return;
+<div class="h-64 w-full relative">
+    <canvas id="spendingChartCanvas"></canvas>
+
+    @if(empty($data))
+        <div class="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm z-10">
+            <p class="text-sm text-gray-500 dark:text-gray-400 italic">No approved data available.</p>
+        </div>
+    @endif
+
+    <script>
+        function initSpendingChart(labels, data) {
+            const ctx = document.getElementById('spendingChartCanvas');
+            if (!ctx) return;
+
+            // Destroy existing chart to prevent overlap on re-init
+            if (window.spendingChartInstance) {
+                window.spendingChartInstance.destroy();
             }
 
-            const ctx = this.$refs.canvas.getContext('2d');
-            
-            // Initial Data from Livewire
-            const labels = @js($labels);
-            const data = @js($data);
-
-            this.chart = new Chart(ctx, {
+            window.spendingChartInstance = new Chart(ctx, {
                 type: 'bar',
                 data: {
                     labels: labels,
@@ -31,7 +34,7 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     scales: {
-                        y: { 
+                        y: {
                             beginAtZero: true,
                             ticks: { color: document.documentElement.classList.contains('dark') ? '#9CA3AF' : '#6B7280' }
                         },
@@ -44,22 +47,39 @@
                     }
                 }
             });
-        },
-        updateChart(event) {
-            if (this.chart) {
-                this.chart.data.labels = event.detail.labels;
-                this.chart.data.datasets[0].data = event.detail.data;
-                this.chart.update();
-            }
         }
-     }"
-     x-on:chart-data-updated.window="updateChart($event)"
->
-    <canvas x-ref="canvas"></canvas>
-    
-    @if(empty($data))
-        <div class="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-gray-800/50 backdrop-blur-sm z-10">
-            <p class="text-sm text-gray-500 dark:text-gray-400 italic">No approved data available.</p>
-        </div>
-    @endif
+
+        function drawSpendingChart() {
+            if (typeof Chart === 'undefined') {
+                console.error('Chart.js not loaded');
+                return;
+            }
+            initSpendingChart(@js($labels), @js($data));
+        }
+
+        // Draw on every script execution (the pushed script re-runs on each
+        // wire:navigate to this page) and on first load.
+        if (document.readyState !== 'loading') {
+            drawSpendingChart();
+        } else {
+            document.addEventListener('DOMContentLoaded', drawSpendingChart);
+        }
+
+        // Bind navigation + data-update listeners only once. drawSpendingChart is
+        // idempotent (destroys the window-held instance before recreating).
+        if (!window.__spendingChartBound) {
+            window.__spendingChartBound = true;
+
+            document.addEventListener('livewire:navigated', drawSpendingChart);
+
+            // Update the existing chart when Livewire dispatches fresh data
+            window.addEventListener('chart-data-updated', function (event) {
+                if (window.spendingChartInstance) {
+                    window.spendingChartInstance.data.labels = event.detail.labels;
+                    window.spendingChartInstance.data.datasets[0].data = event.detail.data;
+                    window.spendingChartInstance.update();
+                }
+            });
+        }
+    </script>
 </div>

@@ -172,14 +172,6 @@ class Reporting extends Component
             ->toArray();
     }
     
-    // Existing exportReport function can be kept if needed for the top button
-    // or you can refactor it to use the new system.
-    public function exportReport($type = 'data') 
-    {
-         // ... (Keep your existing logic here if you want to support the "old" buttons)
-         return;
-    }
-
     public function render()
     {
         return view('livewire.reporting', [

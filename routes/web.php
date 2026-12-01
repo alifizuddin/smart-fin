@@ -31,8 +31,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('analytics', \App\Livewire\Staff\Analytics::class)
             ->name('staff.analytics');
             
-        Route::delete('/expenses/{id}', [ExpenseController::class, 'destroy'])
-            ->name('expenses.delete');
         Route::post('expenses/analyze', [ExpenseController::class, 'analyzeReceipt'])
         ->name('expenses.analyze');
         
@@ -98,14 +96,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::resource('budgets', BudgetController::class);
-    Route::resource('expenses', ExpenseController::class);
+
+    // Expense resource actions are limited to authenticated roles; per-record
+    // authorization (ownership / department) is enforced by ExpensePolicy.
+    Route::middleware('role:Staff|Manager|Finance Admin|Admin')->group(function () {
+        Route::resource('expenses', ExpenseController::class)
+            ->only(['create', 'store', 'show', 'destroy']);
+    });
+
     Route::get('/budgets/{budget}/json', [BudgetController::class, 'showJson'])->name('budgets.showJson');
     Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
     
     // Reporting routes (handled by Livewire)
     Route::middleware('role:Finance Admin')->group(function () {
         Route::get('/reporting', \App\Livewire\Reporting::class)->name('reporting.index');
-        Route::get('/reporting/export', [\App\Livewire\Reporting::class, 'exportReport'])->name('reporting.export');
     });
 
 });

@@ -79,7 +79,7 @@
                                             {{ $statusText[$expense->status] ?? ucfirst($expense->status) }}
                                         </span>
                                     </div>
-                                    <form action="{{ route('expenses.delete', $expense->id) }}" method="POST" onsubmit="event.preventDefault(); confirmAction('{{ route('expenses.delete', $expense->id) }}', 'delete', 'confirmationModal', 'expense');" class="inline-block">
+                                    <form action="{{ route('expenses.destroy', $expense->id) }}" method="POST" onsubmit="event.preventDefault(); confirmAction('{{ route('expenses.destroy', $expense->id) }}', 'delete', 'confirmationModal', 'expense');" class="inline-block">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="text-gray-400 hover:text-red-500 transition p-1 -mr-1" title="Delete">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -314,9 +314,6 @@
             <div class="lg:col-span-2 bg-white dark:bg-gray-800 p-6 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm">
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Action Required: Approvals</h2>
-                    <button class="bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-900/30 transition">
-                        + Review All
-                    </button>
                 </div>
                 
                 @if($pendingExpenses->count() > 0)

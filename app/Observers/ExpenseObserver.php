@@ -16,7 +16,7 @@ class ExpenseObserver
     public function created(Expense $expense): void
     {
         try {
-            if ($expense->budget_id && $expense->amount > 0) {
+            if ($expense->status === 'approved' && $expense->budget_id && $expense->amount > 0) {
                 // Use a database transaction to ensure this update is atomic
                 DB::transaction(function () use ($expense) {
                     $budget = $expense->budget()->lockForUpdate()->first();
@@ -41,7 +41,7 @@ class ExpenseObserver
     public function updated(Expense $expense): void
     {
         // Check if the amount has changed
-        if ($expense->isDirty('amount')) {
+        if ($expense->status === 'approved' && $expense->isDirty('amount')) {
             try {
                 // Get the original amount before the update
                 $originalAmount = $expense->getOriginal('amount', 0);
@@ -71,7 +71,7 @@ class ExpenseObserver
     public function deleted(Expense $expense): void
     {
         try {
-            if ($expense->budget_id && $expense->amount > 0) {
+            if ($expense->status === 'approved' && $expense->budget_id && $expense->amount > 0) {
                 DB::transaction(function () use ($expense) {
                     $budget = $expense->budget()->lockForUpdate()->first();
                     if ($budget) {
@@ -112,8 +112,8 @@ class ExpenseObserver
      */
     protected function recalculateBudget(Budget $budget): void
     {
-        // Sum all expenses for this budget
-        $totalUsed = $budget->expenses()->sum('amount');
+        // Sum all approved expenses for this budget
+        $totalUsed = $budget->expenses()->where('status', 'approved')->sum('amount');
 
         // Update the budget's 'used_amount'
         $budget->used_amount = $totalUsed;
