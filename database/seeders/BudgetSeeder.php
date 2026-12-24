@@ -15,7 +15,7 @@ class BudgetSeeder extends Seeder
      */
     public function run(): void
     {
-        $creator = User::where('email', 'financeadmin@example.com')->firstOrFail();
+        $creator = User::where('email', 'demo.financeadmin@example.com')->firstOrFail();
         $year = now()->year;
 
         foreach (Department::all() as $department) {

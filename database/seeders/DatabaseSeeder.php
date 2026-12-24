@@ -20,7 +20,6 @@ class DatabaseSeeder extends Seeder
         $this->call([
             DepartmentSeeder::class,
             RolesAndPermissionsSeeder::class,
-            UserSeeder::class,
             DemoUserSeeder::class,
             ProjectSeeder::class,
             BudgetSeeder::class,

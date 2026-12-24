@@ -58,3 +58,9 @@ RUN npm run build
 # Expose port 9000 and start php-fpm
 EXPOSE 9000
 CMD ["php-fpm"]
+
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+
+RUN chmod +x /usr/local/bin/entrypoint.sh
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
